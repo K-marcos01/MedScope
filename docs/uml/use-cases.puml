@@ -1,0 +1,98 @@
+@startuml medscope-use-cases
+title Diagramme de cas d'utilisation — MedScope (Tronc commun Santé)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 12
+skinparam ranksep 55
+
+actor "Visiteur" as Visitor
+actor "Utilisateur authentifié" as AuthUser
+actor "Étudiant" as Student
+actor "Tuteur certifié" as Tutor
+actor "Administrateur" as Admin
+
+rectangle "MedScope — Entraînement & Évaluation (Médecine, Pharmacie, Odontostomatologie)" {
+
+  package "Accès public & Authentification" {
+    usecase "Consulter le catalogue public (aperçu limité)" as UC_Catalog
+    usecase "Consulter les mentions légales et la politique de données" as UC_Legal
+    usecase "Créer un compte étudiant" as UC_Register
+    usecase "Valider son adresse email" as UC_VerifyEmail
+    usecase "Se connecter" as UC_Login
+    usecase "Réinitialiser son mot de passe" as UC_ResetPwd
+  }
+
+  package "Gestion de compte & Droits RGPD / Loi 2019-014" {
+    usecase "Se déconnecter" as UC_Logout
+    usecase "Gérer son profil et son mot de passe" as UC_Profile
+    usecase "Exporter ses données personnelles (JSON)" as UC_ExportData
+    usecase "Supprimer et anonymiser son compte" as UC_DeleteAccount
+  }
+
+  package "Espace Étudiant (Révision SM-2 & Concours)" {
+    usecase "Consulter les fiches, schémas et errata sourcés" as UC_ReadSheets
+    usecase "S'entraîner aux QCU/QCM (matière ou file SM-2)" as UC_TrainQCM
+    usecase "S'entraîner sur schémas et questions rédactionnelles (auto-évaluation SM-2)" as UC_TrainOpen
+    usecase "Passer un examen blanc chronométré (QCU/QCM)" as UC_MockExam
+    usecase "Consulter son tableau de bord, historique et classement anonymisé" as UC_Dashboard
+    usecase "Signaler une erreur ou divergence sur un contenu" as UC_Report
+    usecase "Déposer une candidature tuteur (justificatif + 3 essais)" as UC_ApplyTutor
+  }
+
+  package "Production pédagogique (Tuteur certifié — par matière)" {
+    usecase "Gérer les fiches, schémas de référence et errata sourcés" as UC_ManageSheets
+    usecase "Gérer les QCU/QCM et questions rédactionnelles" as UC_ManageQuestions
+    usecase "Assembler et publier des examens blancs (20 ou 40 QCM)" as UC_BuildExam
+    usecase "Prévisualiser ses contenus et examens (hors classement)" as UC_Preview
+    usecase "Traiter les signalements dans ses matières habilitées" as UC_HandleReports
+  }
+
+  package "Administration & Conformité" {
+    usecase "Gérer le catalogue (matières, barèmes et chapitres)" as UC_ManageCatalog
+    usecase "Instruire une candidature tuteur (justificatif + 3 essais)" as UC_ReviewTutor
+    usecase "Purger le justificatif et journaliser la preuve d'audit" as UC_PurgeProof
+    usecase "Gérer les comptes, habilitations tuteurs et la modération globale" as UC_AdminUsers
+  }
+}
+
+' Bande 1 — Visiteur (longueur 2 pour aligner le package sur la même colonne)
+Visitor ---> UC_Catalog
+Visitor ---> UC_Legal
+Visitor ---> UC_Register
+Visitor ---> UC_Login
+Visitor ---> UC_ResetPwd
+UC_Register ..> UC_VerifyEmail : <<include>>
+
+' Bande 2 — Socle Utilisateur authentifié (longueur 2)
+AuthUser ---> UC_Logout
+AuthUser ---> UC_Profile
+AuthUser ---> UC_ExportData
+AuthUser ---> UC_DeleteAccount
+
+' Bande 3 — Étudiant (héritage gauche -> droite)
+AuthUser <|-- Student
+Student --> UC_ReadSheets
+Student --> UC_TrainQCM
+Student --> UC_TrainOpen
+Student --> UC_MockExam
+Student --> UC_Dashboard
+Student --> UC_Report
+Student --> UC_ApplyTutor
+
+' Bande 4 — Tuteur certifié
+AuthUser <|-- Tutor
+Tutor --> UC_ManageSheets
+Tutor --> UC_ManageQuestions
+Tutor --> UC_BuildExam
+Tutor --> UC_Preview
+Tutor --> UC_HandleReports
+
+' Bande 5 — Administrateur
+AuthUser <|-- Admin
+Admin --> UC_ManageCatalog
+Admin --> UC_ReviewTutor
+Admin --> UC_AdminUsers
+UC_ReviewTutor ..> UC_PurgeProof : <<include>>
+@enduml
