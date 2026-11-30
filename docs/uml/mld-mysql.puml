@@ -1,0 +1,271 @@
+@startuml MedScope_MLD_MySQL
+!theme plain
+hide circle
+hide stereotype
+top to bottom direction
+
+skinparam linetype ortho
+skinparam shadowing false
+skinparam nodesep 65
+skinparam ranksep 80
+skinparam padding 5
+skinparam packageStyle rectangle
+skinparam roundcorner 6
+skinparam arrowColor #334155
+skinparam arrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #1E293B
+
+skinparam entity {
+  BackgroundColor #FFFFFF
+  FontSize 12
+  BorderThickness 1.5
+  BorderColor<<P1>> #1D4ED8
+  BorderColor<<P2>> #0284C7
+  BorderColor<<P3>> #15803D
+  BorderColor<<P4>> #B45309
+  BorderColor<<P5>> #BE123C
+}
+
+skinparam package {
+  BorderColor #94A3B8
+  FontColor #0F172A
+  FontSize 13
+  FontStyle bold
+}
+
+title MedScope — Modèle Logique de Données (MLD MySQL 8.0 — 3FN)
+
+' 1. COMPTES & QUALIFICATION TUTEUR (HAUT-GAUCHE)
+package "1. Comptes & Qualification Tuteur" #EFF6FF {
+  entity "candidature_tuteur" as cand <<P1>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * utilisateur_id : BIGINT UNSIGNED <<FK>>
+    traitee_par_id : BIGINT UNSIGNED <<FK>>
+    * statut : ENUM('EN_ATTENTE','APPROUVEE','REJETEE')
+    chemin_justificatif : VARCHAR(255)
+    commentaire_admin : TEXT
+    * cree_le : DATETIME
+    traitee_le : DATETIME
+  }
+
+  entity "utilisateur" as user <<P1>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * email : VARCHAR(180) <<UK>>
+    * pseudo : VARCHAR(50) <<UK>>
+    * mot_de_passe_hash : VARCHAR(255)
+    * roles : JSON
+    * nom : VARCHAR(100)
+    * prenom : VARCHAR(100)
+    * est_verifie : TINYINT(1)
+    jeton_verification : VARCHAR(100)
+    jeton_expire_le : DATETIME
+    * est_anonymise : TINYINT(1)
+    * cree_le : DATETIME
+    modifie_le : DATETIME
+  }
+
+  entity "candidature_matiere" as cand_mat <<P1>> {
+    * candidature_id : BIGINT UNSIGNED <<PK, FK>>
+    * matiere_id : BIGINT UNSIGNED <<PK, FK>>
+    --
+    * est_validee : TINYINT(1)
+  }
+
+  entity "contenu_essai" as essai <<P1>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * candidature_id : BIGINT UNSIGNED <<FK>>
+    * matiere_id : BIGINT UNSIGNED <<FK>>
+    * type_essai : ENUM('FICHE','QCM','REDACTIONNEL')
+    * titre : VARCHAR(200)
+    * corps_markdown : MEDIUMTEXT
+    * source : VARCHAR(255)
+    * annee_universitaire : VARCHAR(20)
+  }
+
+  entity "habilitation_tuteur" as hab <<P1>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * utilisateur_id : BIGINT UNSIGNED <<FK, UK1>>
+    * matiere_id : BIGINT UNSIGNED <<FK, UK1>>
+    * validee_par_id : BIGINT UNSIGNED <<FK>>
+    * validee_le : DATETIME
+    revoquee_le : DATETIME
+  }
+}
+
+' 4. ENTRAÎNEMENT SM-2 & MODÉRATION (HAUT-DROITE)
+package "4. Entraînement SM-2 & Modération" #FFFBEB {
+  entity "progression_sm2" as sm2 <<P4>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * utilisateur_id : BIGINT UNSIGNED <<FK, UK1>>
+    * contenu_id : BIGINT UNSIGNED <<FK, UK1>>
+    * repetitions : SMALLINT UNSIGNED
+    * facteur_facilite : DECIMAL(4,2)
+    * intervalle_jours : SMALLINT UNSIGNED
+    * derniere_qualite : TINYINT UNSIGNED
+    * prochaine_revision_le : DATE
+    * modifie_le : DATETIME
+  }
+
+  entity "signalement" as sig <<P4>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * contenu_id : BIGINT UNSIGNED <<FK, UK1>>
+    * auteur_id : BIGINT UNSIGNED <<FK, UK1>>
+    traite_par_id : BIGINT UNSIGNED <<FK>>
+    * motif : ENUM('ERREUR_SCIENTIFIQUE','DIVERGENCE_COURS','SCHEMA_COULEURS','COQUILLE')
+    * justification : TEXT
+    * statut : ENUM('OUVERT','TRAITE','REJETE')
+    * cree_le : DATETIME
+    traite_le : DATETIME
+  }
+}
+
+' 2. CATALOGUE PÉDAGOGIQUE (MILIEU-GAUCHE)
+package "2. Catalogue Pédagogique" #ECFEFF {
+  entity "matiere" as mat <<P2>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * nom : VARCHAR(120) <<UK>>
+    * slug : VARCHAR(140) <<UK>>
+    * strategie_notation : ENUM('QCM_PENALITE','QCM_SANS_PENALITE','ENTRAINEMENT_GUIDE')
+    description : TEXT
+    * est_active : TINYINT(1)
+  }
+
+  entity "chapitre" as chap <<P2>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * matiere_id : BIGINT UNSIGNED <<FK, UK1>>
+    * titre : VARCHAR(180)
+    * ordre : SMALLINT UNSIGNED <<UK1>>
+  }
+}
+
+' 3. CONTENUS SOURCÉS — HÉRITAGE JOINED (MILIEU-DROITE)
+package "3. Contenus Sourcés (Héritage JOINED)" #F0FDF4 {
+  entity "contenu" as cont <<P3>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * chapitre_id : BIGINT UNSIGNED <<FK>>
+    * auteur_id : BIGINT UNSIGNED <<FK>>
+    * type_contenu : ENUM('FICHE','QUESTION')
+    * source : VARCHAR(255)
+    * annee_universitaire : VARCHAR(20)
+    * statut : ENUM('PUBLIE','EN_REVISION','ARCHIVE')
+    * est_a_verifier : TINYINT(1)
+    * version : INT UNSIGNED
+    * cree_le : DATETIME
+    modifie_le : DATETIME
+  }
+
+  entity "fiche" as fiche <<P3>> {
+    * id : BIGINT UNSIGNED <<PK, FK>>
+    --
+    * type_fiche : ENUM('SYNTHESE','SCHEMA_REFERENCE','ERRATUM')
+    * titre : VARCHAR(200)
+    * corps_markdown : MEDIUMTEXT
+    chemin_image_webp : VARCHAR(255)
+    criteres_auto_eval : JSON
+  }
+
+  entity "question" as quest <<P3>> {
+    * id : BIGINT UNSIGNED <<PK, FK>>
+    --
+    * type_question : ENUM('QCU','QCM','REDACTIONNEL')
+    * enonce_markdown : TEXT
+    * explication_markdown : TEXT
+    grille_auto_eval : JSON
+  }
+
+  entity "proposition" as prop <<P3>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * question_id : BIGINT UNSIGNED <<FK>>
+    * libelle : TEXT
+    * est_correcte : TINYINT(1)
+    * ordre : TINYINT UNSIGNED
+  }
+}
+
+' 5. EXAMENS BLANCS & COPIES FIGÉES (BAS)
+package "5. Examens Blancs & Copies Figées" #FFF1F2 {
+  entity "examen_blanc" as exam <<P5>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * matiere_id : BIGINT UNSIGNED <<FK>>
+    * auteur_id : BIGINT UNSIGNED <<FK>>
+    * titre : VARCHAR(200)
+    * nb_questions : TINYINT UNSIGNED
+    * duree_minutes : SMALLINT UNSIGNED
+    * statut : ENUM('BROUILLON','PUBLIE','CLOTURE')
+    * cree_le : DATETIME
+    publie_le : DATETIME
+  }
+
+  entity "tentative_examen" as tent <<P5>> {
+    * id : BIGINT UNSIGNED <<PK, AI>>
+    --
+    * examen_id : BIGINT UNSIGNED <<FK, UK1>>
+    * etudiant_id : BIGINT UNSIGNED <<FK, UK1>>
+    * score_brut : DECIMAL(5,2)
+    * note_finale : DECIMAL(4,2)
+    * snapshot_copie : JSON
+    * debut_le : DATETIME
+    * soumise_le : DATETIME
+  }
+
+  entity "examen_question" as exam_q <<P5>> {
+    * examen_id : BIGINT UNSIGNED <<PK, FK>>
+    * question_id : BIGINT UNSIGNED <<PK, FK>>
+    --
+    * ordre : TINYINT UNSIGNED <<UK1>>
+  }
+}
+
+' ALIGNEMENTS VISUELS & RELATIONS ORDONNÉES
+
+'Étage 1 : Comptes <-> Qualification & SM-2/Modération
+cand }o-right-|| user : "dépose / instruit"
+cand ||-down-|{ cand_mat : "vise 1..3"
+cand ||-down-|{ essai : "contient 3"
+user ||-down-o{ hab : "habilité / valide"
+cand_mat -[hidden]right- essai
+essai -[hidden]right- hab
+
+user ||-right-o{ sm2 : "suit SM-2"
+user ||-right-o{ sig : "signale / résout"
+sm2 -[hidden]right- sig
+
+'Étage 1 -> Étage 2 : vers Catalogue & Contenus
+cand_mat }o-down-|| mat : "demandée"
+essai }o-down-|| mat : "concerne"
+hab }o-down-|| mat : "couverte par"
+
+mat ||-right-o{ chap : "découpée en"
+chap ||-right-o{ cont : "regroupe"
+
+user ||-down-o{ cont : "rédige"
+sm2 }o-down-|| cont : "évalue"
+sig }o-down-|| cont : "porte sur"
+
+'Étage 2 -> Étage 3 : Héritage Contenu & Propositions
+cont ||-down-o| fiche : "est une"
+cont ||-down-o| quest : "est une"
+fiche -[hidden]right- quest
+quest ||-right-o{ prop : "propose"
+
+'Étage 2/3 -> Étage 4 : Examens Blancs
+mat ||-down-o{ exam : "porte sur"
+user ||-down-o{ exam : "assemble"
+exam ||-right-o{ tent : "génère"
+user ||-down-o{ tent : "passe (1x)"
+exam ||-right-o{ exam_q : "contient 20/40"
+quest ||-down-o{ exam_q : "utilisée dans"
+tent -[hidden]right- exam_q
+@enduml
